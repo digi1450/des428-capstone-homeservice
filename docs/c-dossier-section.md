@@ -143,7 +143,7 @@ We therefore chose not to extract further. The seam is documented for when one o
 - **Eventual consistency is visible.** Users can see "payment pending", "accounting pending" and "cancellation pending". This is honest about unconfirmed money, but it is new UI state compared with the monolith.
 - **More moving parts.** Relays, consumers, DLQs, recovery schedulers and leases all have to be operated and observed (Area E provides logs, metrics and traces for them).
 - **Holds are kept longer during outages.** A cancellation during a Payments outage keeps the slot until Payments confirms, which favours money correctness over slot availability.
-- **Manual recovery exists.** `RECOVERY_PENDING` and attention rows need a person. The [retry-budget proposal](c-retry-budget-proposal.md) raises the cancel budget so that short outages do not end there.
+- **Manual recovery exists.** The composed Booking Payments runtime gives provisioning compensation up to 20 attempts. If it still cannot confirm a safe outcome, the saga enters `RECOVERY_PENDING` for operator review and keeps the slot holds. Activation and financial attention records can flag work that remains eligible for automatic retry. See the [Area D evidence map](d-area-d-evidence-map.md#d-closure--5-december-2026).
 
 ## 4. Limits of the evidence
 
