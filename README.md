@@ -119,6 +119,17 @@ OTP completion, a booking notification, and exactly one charge and one payout
 in the owning Payments ledger. The last line begins with `PASS Beat 1`.
 See [Area A dossier evidence](docs/a-dossier-section.md).
 
+### Beats 2–4
+
+Run the scripts from the repository root with the same Docker, Node.js and
+OpenSSL setup as Beat 1. They use synthetic data in disposable Compose projects.
+
+| Command | Expected output |
+| --- | --- |
+| `bash scripts/beat2-failure-recovery.sh` | `PASS Beat 2` after a Payments outage, one recovered cancellation command and release of the booking holds. |
+| `bash scripts/beat3-auth-rejection.sh` | `PASS Beat 3` after a real Keycloak gateway token is refused with HTTP 401 on the Booking-only route. |
+| `bash scripts/beat4-find-the-trace.sh` | `PASS Beat 4` and three verified trace IDs with span counts from Jaeger. |
+
 E authenticated deployment: [local Compose/TLS/Keycloak/worker integration](docs/e-authenticated-compose-handoff.md). Base Compose has13 services; the explicit authenticated overlay has16. Activation remains opt-in; follow the runbook and recorded validation.
 
 Area E Task 3: [Pact coverage, tracing/reliability CI and act commands](docs/e-task3-ci-handoff.md), with [dated local results](docs/validation/e-task3-ci-2026-11-10.md).
