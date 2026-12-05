@@ -148,7 +148,8 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
   });
 
   await t.test("3. outage longer than the create budget: compensation waits, then fences; no intent, holds released once confirmed", async () => {
-    compose({ maxCreateAttempts: 2, maxCancelAttempts: 1000 });
+    const { saga: configuredSaga } = compose({ maxCreateAttempts: 2 });
+    assert.equal(configuredSaga.maxCancelAttempts, 20);
     const body = input(14), key = `outage-long:${randomUUID()}`;
     await down();
     const first = await place(body, key);
@@ -156,8 +157,11 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
     orders.push(orderId);
     composition.startRecovery();
     await eventually(() => saga(orderId).state === "COMPENSATION_PENDING", "create budget exhausted -> compensation");
-    await new Promise((r) => setTimeout(r, 300));
-    assert.equal(saga(orderId).state, "COMPENSATION_PENDING", "cannot confirm the cancellation while Payments is down");
+    await eventually(() => {
+      const current = saga(orderId);
+      assert.equal(current.state, "COMPENSATION_PENDING", "compensation must stay active beyond the old five-attempt limit");
+      return current.attempts >= 5;
+    }, "at least five unsuccessful compensation attempts before Payments returns");
     assert.ok(holds(orderId) > 0, "holds are NOT released before Payments confirms the fence");
     await up();
     await eventually(() => saga(orderId).state === "CANCELLED", "compensation confirmed after restore");

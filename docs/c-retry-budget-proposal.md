@@ -1,6 +1,6 @@
 # C proposal — retry budgets for D/A confirmation (5 December 2026)
 
-Status: **C proposal for D's closure decision 5** in [the Area D evidence map](d-area-d-evidence-map.md). No value is changed by this document; D confirms the budgets (or agreed changes) with A/C and records the acceptance. The windows below are computed from the code's formula (`retryDelay`: capped exponential, equal jitter 50–100 %), not measured.
+Status: original proposal retained below. A/D adopted the 20-attempt compensation budget for the composed Booking Payments runtime. See [the final Area D decision](d-area-d-evidence-map.md#d-closure--5-december-2026). The windows below are computed from the code's formula (`retryDelay`: capped exponential, equal jitter 50–100 %), not measured.
 
 ## Current defaults and what they mean in time
 

@@ -14,7 +14,8 @@ export function configureBookingPaymentsRuntime({paymentsClient,serviceCredentia
   if((sagaOptions.maxBackoffMs??30000)<(sagaOptions.baseBackoffMs??1000)) throw new TypeError('Invalid saga backoff range');
   if(getBookingSaga() || getPaymentsAccess()) throw new Error('Booking Payments is already configured; stop and drain the current runtime first');
   const payments=createBookingPaymentsAdapter({paymentsClient});
-  const saga=configureBookingSaga({...sagaOptions,payments,credentials:serviceCredentials});
+  // Give compensation time to confirm a safe outcome through a temporary Payments outage.
+  const saga=configureBookingSaga({maxCancelAttempts:20,...sagaOptions,payments,credentials:serviceCredentials});
   let access;
   try{access=configurePaymentsAccess({paymentsClient,credentials:userCredentials,readSetup:paymentSetupFor});}
   catch(error){resetBookingSaga();throw error;}

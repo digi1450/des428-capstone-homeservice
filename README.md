@@ -90,7 +90,7 @@ OWNERS.md                 owners A–E and contribution evidence
 CONTRIBUTING.md            branch, review and integration workflow
 ```
 
-See [service setup](services/README.md), the historical [caller inventory](docs/extraction-inventory.md) and [current remaining work](docs/current-area-status.md). Full-stack Compose, telemetry, Pact/CI and actual local cutover now have evidence; final submission and uncovered D/C acceptance remain separate.
+See [service setup](services/README.md), the historical [caller inventory](docs/extraction-inventory.md) and [current remaining work](docs/current-area-status.md). Full-stack Compose, telemetry, Pact/CI and actual local cutover now have evidence; final submission is tracked separately.
 
 ## Capstone completion work
 
