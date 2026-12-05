@@ -56,14 +56,14 @@ Sources: [service layout](../services/README.md), [authenticated deployment](e-a
 
 **Payments & Wallet** owns payment intents, wallet ledger effects and financial command state. Booking retains booking state and slot holds. The two owners coordinate through authenticated commands and durable events, with reconciliation in the cutover process. The real HTTP financial-race suite and the local cutover record provide evidence for this boundary.
 
-| Seam | Claim | Rejected alternative | Run to inspect | Accepted tradeoff |
+| Seam | Claim | Alternative recorded in the seam analysis | Observed evidence | Accepted tradeoff |
 | --- | --- | --- | --- | --- |
-| Notifications | Area A identifies asynchronous inbox delivery as an early extraction seam | Add the owner's comparison with the next-best seam | Local cutover and notification event acceptance | A booking transaction can finish before its inbox message arrives |
-| Payments & Wallet | Area A keeps financial writes with Payments and booking state with Booking | Add the owner's comparison with the next-best seam | Local cutover and joint C/D financial-race suite | Network failures require pending state, stable command identity and recovery |
+| Notifications | Area A identifies asynchronous inbox delivery as an early extraction seam | Catalog / Provider Profile extraction carries a rating-aggregation dependency and freshness requirements for price and schedule. The team kept those contexts in the monolith. | Migrated inbox reads passed in local cutover. Beat 1 verified completion and notification delivery in the separated stack. | A booking transaction can finish before its inbox message arrives |
+| Payments & Wallet | Area A keeps financial writes with Payments and booking state with Booking | Separating Booking from Bidding would distribute the slot-hold invariant. The team kept the shared reservation transaction and extracted Payments. | Beat 1 recorded one charge and one payout. Beat 2 preserved holds during a Payments outage and released them after one cancellation completed. The C/D suite recorded 14 financial-race passes. | Network failures require pending state, stable command identity and recovery |
 
-Each seam owner should complete the four-part defence in their own words and explain how the measured result would differ under the rejected alternative.
+The alternatives and trade-offs summarize the team's recorded seam analysis. The observed runs exercised the implemented design. The seam owner should review the comparison and explain in the defence which observable invariant or dependency would change under each alternative.
 
-Sources: [caller inventory](extraction-inventory.md), [Area A dossier material](a-dossier-section.md), [local cutover](validation/a-local-cutover-2026-11-12.md).
+Sources: [original seam analysis](../bangkok-homeservice/README.md#seam-analysis--what-extracts-first-and-why), [team migration decisions](migration-handoff.md#1-decisions-selected-by-the-project-lead), [Area A dossier material](a-dossier-section.md), [local cutover](validation/a-local-cutover-2026-11-12.md), [C/D race evidence](validation/c-financial-race-acceptance-2026-11-12.md).
 
 ## 3. Contracts
 
@@ -406,7 +406,7 @@ These options describe operating costs at larger scale. The recorded workload wa
 
 ## Before submission
 
-- Complete the two Area A seam comparisons using the owner’s own reasoning and verified runs.
+- Have the Area A owner review the two seam comparisons and confirm the defence reasoning.
 - Confirm the framework constraint with the lecturer. The brief names FastAPI and states its Express exception for Bangkok Ride. This Bangkok Homeservice implementation uses Express. Record any team-specific approval once verified.
 - Re-run the four scripts at the final tag. Package the prebuilt images, rehearse the offline marker steps on a second machine and record the final demo. Verify the private repository share and the final tag against the submitted dossier.
 - Each member completes their peer review and prepares for the live defence. Update the AI assistance line to reflect the final team record.
