@@ -1,7 +1,7 @@
 // Disposable E Task4/A acceptance. No shared .env, realm, volumes or Docker settings.
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync,spawn} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,existsSync,chmodSync} from 'node:fs';
 import {dirname,resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -35,6 +35,18 @@ else{
   assert.equal(execFileSync('docker',args,{encoding:'utf8'}).trim(),'','project must be new; never adopt existing data');
  const paths=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
  for(const path of paths){const dest=join(directory,path);mkdirSync(dirname(dest),{recursive:true});copyFileSync(join(root,path),dest);}
+ // Containers use their own non-root users. Normalize only public monitoring
+ // assets in the private snapshot, even if the checkout used a restrictive umask.
+ for(const path of [
+  'infra/prometheus/prometheus.yml',
+  'infra/grafana/provisioning/datasources/prometheus.yml',
+  'infra/grafana/provisioning/dashboards/dashboards.yml',
+  'infra/grafana/dashboards/homeservice-monitoring.json',
+ ]){
+  const asset=join(directory,path);
+  chmodSync(dirname(asset),0o755);
+  chmodSync(asset,0o644);
+ }
  writeFileSync(marker,JSON.stringify({project}),{mode:0o600,flag:'wx'});
  execFileSync(process.execPath,['scripts/prepare-authenticated-compose.mjs'],{cwd:directory,stdio:'inherit'});
 }
