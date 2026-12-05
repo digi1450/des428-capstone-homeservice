@@ -14,9 +14,12 @@ const resume=process.env.FINAL_STACK_DIRECTORY;
 const beat1=process.argv.includes('--beat1');
 const beat2=process.argv.includes('--beat2');
 const beat3=process.argv.includes('--beat3');
-const demo=beat1||beat2||beat3;
+const beat4=process.argv.includes('--beat4');
+const demoModes=[beat1,beat2,beat3,beat4].filter(Boolean);
+const demo=demoModes.length>0;
+const telemetry=beat4||process.env.FINAL_STACK_TELEMETRY==='true';
 if(demo){
- assert.equal([beat1,beat2,beat3].filter(Boolean).length,1,'Select one demo');
+ assert.equal(demoModes.length,1,'Select one demo');
  assert.ok(!resume&&!process.env.FINAL_STACK_PROJECT,'Demo requires a fresh disposable project');
  assert.notEqual(process.env.FINAL_STACK_KEEP,'true','Demo must clean up its disposable stack');
  for(const flag of ['FINAL_STACK_TELEMETRY','FINAL_STACK_FAULTS','FINAL_STACK_RESOURCES'])
@@ -115,7 +118,7 @@ try{
   pass('Beat 1: owning Payments ledger records exactly one charge and one payout');
   console.log(JSON.stringify({beat:1,status:'passed',orderId:completedId}));
  }else{
- if(process.env.FINAL_STACK_TELEMETRY==='true'){
+ if(telemetry){
   docker(['cp',join(directory,'infra/grafana/dashboards/homeservice-monitoring.json'),'notifications:/tmp/task5-dashboard.json']);
   const verifier=readFileSync(join(root,'tests/final-stack/telemetry.mjs'),'utf8');
   const result=js('notifications','const fixture='+JSON.stringify({grafanaSecret:env.GRAFANA_ADMIN_PASSWORD})+';\n'+verifier);console.log(result);
@@ -202,7 +205,7 @@ try{
  const rows=docker(['ps','--format','json']).trim().split('\n').filter(Boolean).map(x=>JSON.parse(x));assert.equal(rows.length,16);for(const row of rows){assert.equal(row.State,'running',row.Service);if(row.Health)assert.equal(row.Health,'healthy',row.Service);}
  pass('all 16 actual services running; every configured readiness probe healthy in authenticated mode');
  if(resource){resource.phase('complete');const report=await resource.stop();resource=null;copyTask6Evidence();assert.deepEqual(report.issues,[],'Task6 memory acceptance issues');pass('Task6 all16 raw cgroup memory peaks + observer/host reserve fit8GB; no swap/OOM/automatic restarts');console.log(JSON.stringify({task6Memory:{samples:report.sampleCount,sampledAggregatePeakBytes:report.sampledAggregatePeakBytes,sumServiceKernelPeaksBytes:report.sumServiceKernelPeaksBytes,conservativeTotalWithAllowancesBytes:report.conservativeTotalWithAllowancesBytes,budgetBytes:report.budgetBytes}}));}
- console.log(JSON.stringify({status:'passed',project,services:16,limitsGiB:6.25,scope:process.env.FINAL_STACK_TELEMETRY==='true'?'E Task4 deployment plus Task5 selected full-flow telemetry':'E Task4 actual authenticated fresh deployment',remaining:['historical account/data eligibility and cutover','broader fault/load and 8GB peak acceptance',...(process.env.FINAL_STACK_TELEMETRY==='true'?[]:['full-flow telemetry acceptance']),'graphical browser and offline clean-clone acceptance']}));
+ console.log(JSON.stringify({status:'passed',project,services:16,limitsGiB:6.25,scope:telemetry?'E Task4 deployment plus Task5 selected full-flow telemetry':'E Task4 actual authenticated fresh deployment',remaining:['historical account/data eligibility and cutover','broader fault/load and 8GB peak acceptance',...(telemetry?[]:['full-flow telemetry acceptance']),'graphical browser and offline clean-clone acceptance']}));
  }
  }
  }
