@@ -32,3 +32,11 @@ TEST_DATABASE_URL=… node --test tests/integration/c-create-intent-outage.test.
 - Fixture auth (no Keycloak), and one Node process for Booking and Payments, with the outage simulated by closing the Payments listener.
 - No process crash: E's #61 covers crashes, redelivery and restart. No Compose or 16-service stack.
 - Short test backoffs. The production retry budget is a separate D/A/C confirmation (see the [retry-budget proposal](../c-retry-budget-proposal.md)).
+
+## D integration verification — 5 December 2026
+
+Re-ran against Area A's merged Beat 1 baseline (`5c264dc`) using Node v22.23.4
+and disposable PostgreSQL 16: 4 passed, 0 failed, 0 skipped. The short-outage and
+lost-reply cases now assert that every observed create attempt uses the original
+command ID. The check is included in the Financial caller and HTTP boundary
+workflow.

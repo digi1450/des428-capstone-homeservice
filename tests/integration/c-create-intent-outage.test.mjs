@@ -95,6 +95,7 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
 
   await t.test("1. outage shorter than the create budget: booking pending + holds kept, then exactly one intent after restore", async () => {
     compose({ maxCreateAttempts: 50 });
+    const firstCreateAttempt = createKeys.length;
     const body = input(8), key = `outage-short:${randomUUID()}`;
     await down();
     const first = await place(body, key);
@@ -115,8 +116,9 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
     await eventually(() => saga(orderId).state === "COMPLETED", "saga completes after restore");
     assert.equal((await intents(orderId)).length, 1, "exactly one intent");
     assert.equal(saga(orderId).create_command_id, createId, "same create command throughout");
-    assert.ok(createKeys.filter((k) => k === createId).length >= 1);
-    assert.equal(new Set(createKeys.filter((k) => k.endsWith(createId.split(":").pop()))).size, 1);
+    const attemptedKeys = createKeys.slice(firstCreateAttempt);
+    assert.ok(attemptedKeys.length >= 2, "initial attempt and recovery both reached the client");
+    assert.deepEqual([...new Set(attemptedKeys)], [createId], "every attempt used the original command ID");
     const done = await place(body, key);
     assert.deepEqual([done.status, done.body.order.id, ordersFor(key)], [201, orderId, 1], "the original 201 for the same booking");
     await eventually(async () => (await db.query("SELECT state FROM payment_provisioning WHERE order_id=$1", [orderId])).rows[0]?.state === "activated", "activation");
@@ -125,6 +127,7 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
 
   await t.test("2. Payments commits the intent but the reply is lost: recovery reuses the key, still one intent", async () => {
     compose({ maxCreateAttempts: 50 });
+    const firstCreateAttempt = createKeys.length;
     const body = input(11), key = `outage-lost:${randomUUID()}`;
     loseCreateReply = true;
     const first = await place(body, key);
@@ -137,6 +140,9 @@ test("real Payments outage during initial gateway booking (create-intent)", { sk
     await eventually(() => saga(orderId).state === "COMPLETED", "saga completes");
     assert.equal((await intents(orderId)).length, 1, "the replay did not create a second intent");
     const createId = saga(orderId).create_command_id;
+    const attemptedKeys = createKeys.slice(firstCreateAttempt);
+    assert.ok(attemptedKeys.length >= 2, "recovery resent the committed create");
+    assert.deepEqual([...new Set(attemptedKeys)], [createId], "the resend used the original command ID");
     assert.equal((await db.query("SELECT count(*)::int AS n FROM payment_commands WHERE caller_id=$1 AND command_id=$2", [caller, createId])).rows[0].n, 1);
     await composition.stop(); composition = null;
   });
