@@ -1,6 +1,6 @@
 # Area D — requirement, implementation and evidence map
 
-Updated 15 November 2026 against `main` at `4c0929a` (after merged PR #84).
+Original evidence snapshot: 15 November 2026 (PR #84). See the December closure below for the integrated result.
 
 This is an evidence map for D's closure review. It does not add a retry layer,
 change another owner's runtime code, or turn a fixture result into real-service
@@ -60,7 +60,7 @@ checks deterministic low/high random inputs, cap-before-jitter and activation's
 use of the same helper. Do not present the current defaults as a measured optimal
 retry budget; D should confirm them with A/C and record the rationale/acceptance.
 
-## Closure decisions
+## November closure decisions (historical)
 
 1. **Do not reimplement #47 or #50.** Their code is already merged. Do not replace
    C's `retryDelay()` helper with a second D helper or add retries inside the HTTP
@@ -84,7 +84,7 @@ retry budget; D should confirm them with A/C and record the rationale/acceptance
    either accept them as D's configured policy or record the agreed changes and
    their tests. Do not silently tune production values from a unit-test fixture.
 
-## Current D completion statement
+## November D completion statement (historical)
 
 The merged implementation covers conditional bid insertion, deterministic
 two-connection stale-read rejection, equal-jitter retry shared by saga/activation/
@@ -109,3 +109,29 @@ scope. Retry-budget confirmation and the initial create-intent outage coverage
 decision remain open; integrating this map does not close either item or assert
 that all Area D requirements are complete. PR #50 and #61 are shared C/E evidence,
 not additional implementation authored by D in #85.
+
+## D closure — 5 December 2026
+
+- [PR #87](https://github.com/digi1450/des428-capstone-homeservice/pull/87) adds
+  [initial create-intent outage evidence](validation/c-create-intent-outage-2026-12-05.md).
+  The check uses the real Payments HTTP router and disposable PostgreSQL with
+  fixture authentication and one Node process. It runs in Financial caller and
+  HTTP boundary CI. The full-stack restart and crash claims still use #61.
+- A/D adopts [C’s retry-budget proposal](c-retry-budget-proposal.md) for the
+  composed Booking Payments runtime: provisioning compensation can make up to
+  20 attempts. Create stays at 5. Keep the 2 s HTTP deadline, 1–30 s exponential
+  backoff with equal jitter, 2 s recovery interval, 15 s lease, and existing
+  activation and financial attention thresholds. This allows a longer recovery
+  window with capped request frequency and the original cancellation command.
+- If 20 attempts cannot confirm compensation, the saga still moves to
+  `RECOVERY_PENDING` for operator review and keeps the holds. The new check keeps
+  Payments unavailable through at least five failed compensation attempts, then
+  verifies recovery, one durable fence, zero intents, and release of holds after
+  confirmation. The test uses short backoffs to verify attempt behavior. With
+  deployment defaults the 19 backoff delays alone total 225.5–451 seconds before
+  the final attempt. Request time, scheduler, and queue delays are additional.
+- D verification on Node 22: the PostgreSQL outage suite passed 4/4 with zero
+  skips, and the monolith suite passed 304/304. [PR #87 CI](https://github.com/digi1450/des428-capstone-homeservice/actions/runs/47520670304/job/145676100869) separately recorded the initial outage suite passing 4/4.
+- The cited bid, financial race, fault, and retry evidence completes the Area D
+  implementation and its evidence map. Final team dossier, demo and defence
+  remain shared submission work.

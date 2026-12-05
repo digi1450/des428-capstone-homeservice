@@ -2,13 +2,13 @@
 // Every mutation in the UI goes through a route handler via fetch — the honest client/server split
 // for a monolith. The httpOnly edemand_token cookie rides along automatically on same-origin
 // requests, so these components never handle the JWT themselves.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { canSimulatePayment, paymentStatus } from "./payment-state.js";
 
-async function postJSON(url, body, method = "POST") {
+async function postJSON(url, body, method = "POST", headers = {}) {
   const res = await fetch(url, {
     method,
-    headers: body !== undefined ? { "content-type": "application/json" } : {},
+    headers: body !== undefined ? { "content-type": "application/json", ...headers } : headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   let data = null;
@@ -171,6 +171,8 @@ export function BookingForm({ serviceId, providerId, duration, addresses }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [result, setResult] = useState(null);
+  const [pendingOrderId, setPendingOrderId] = useState(null);
+  const bookingRequest = useRef(null);
 
   async function loadSlots(d, qty) {
     setSlot("");
@@ -178,6 +180,15 @@ export function BookingForm({ serviceId, providerId, duration, addresses }) {
     const res = await fetch(`/api/providers/${providerId}/slots?date=${d}&duration=${duration * qty}`);
     const data = await res.json();
     setSlots(res.ok ? data.slots : []);
+  }
+
+  if (pendingOrderId !== null) {
+    return (
+      <div className="panel stack">
+        <div className="notice" role="status">Booking #{pendingOrderId} is saved. Payment setup is pending.</div>
+        <a className="btn secondary" href={`/bookings/${pendingOrderId}`}>View booking</a>
+      </div>
+    );
   }
 
   if (result) {
@@ -209,10 +220,30 @@ export function BookingForm({ serviceId, providerId, duration, addresses }) {
           items: [{ service_id: serviceId, quantity: Number(quantity) }],
           payment_method: payment,
         };
-        const r = await postJSON("/api/bookings", body);
-        setBusy(false);
-        if (r.ok) setResult(r.data);
-        else setErr(errText(r.data));
+        const fingerprint = JSON.stringify(body);
+        if (bookingRequest.current?.fingerprint !== fingerprint) {
+          const bytes = crypto.getRandomValues(new Uint8Array(16));
+          const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+          bookingRequest.current = { fingerprint, key };
+        }
+        try {
+          const reply = await postJSON("/api/bookings", body, "POST", {
+            "Idempotency-Key": bookingRequest.current.key,
+          });
+          if (reply.ok) {
+            setResult(reply.data);
+          } else if (reply.status === 503 && reply.data?.code === "BOOKING_PENDING" &&
+                     Number.isSafeInteger(reply.data.order_id) && reply.data.order_id > 0) {
+            setPendingOrderId(reply.data.order_id);
+          } else {
+            if (reply.data?.code === "BOOKING_SETUP_FAILED") bookingRequest.current = null;
+            setErr(errText(reply.data));
+          }
+        } catch {
+          setErr("We could not confirm the booking. Retry the same booking to check its status.");
+        } finally {
+          setBusy(false);
+        }
       }}
     >
       <div className="field">

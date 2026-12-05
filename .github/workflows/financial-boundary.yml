@@ -44,6 +44,11 @@ jobs:
           npm ci --prefix services/payments-wallet
       - name: Monolith callers and client tests
         run: npm test --prefix bangkok-homeservice
+      - name: Initial booking recovery during Payments outage
+        # Run before other suites that use fixed synthetic Booking IDs.
+        run: |
+          test -n "$TEST_DATABASE_URL"
+          node --test tests/integration/c-create-intent-outage.test.mjs
       - name: Provisioning, financial and payment-view HTTP/PostgreSQL boundaries
         # Fixed synthetic Booking IDs require these independent test files to run serially.
         run: >-

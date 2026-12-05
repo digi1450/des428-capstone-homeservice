@@ -88,16 +88,38 @@ if(phase==='prepare'){
 }else{
  const alice=loadJar('alice'),bob=loadJar('bob'),pro=loadJar('provider');
  const date=new Date(Date.now()+8*86400000);while(date.getUTCDay()===0)date.setUTCDate(date.getUTCDate()+1);
- const place=async time=>api(alice,'/api/bookings',{provider_id:fixture.providerId,address_id:fixture.addressId,service_date:date.toISOString().slice(0,10),starting_time:time,items:[{service_id:2,quantity:1}],payment_method:'gateway'},{'Idempotency-Key':'final-'+randomUUID()});
- if(phase==='business'){
-  const created=await place('10:00');assert.equal(created.status,201,'booking creation');state.completedId=created.body.order.id;const id=state.completedId;
+ const place=(time,key='final-'+randomUUID())=>api(alice,'/api/bookings',{provider_id:fixture.providerId,address_id:fixture.addressId,service_date:date.toISOString().slice(0,10),starting_time:time,items:[{service_id:2,quantity:1}],payment_method:'gateway'},{'Idempotency-Key':key});
+ async function placeBeat1(){
+  const key='beat1-'+randomUUID();
+  let orderId;
+  for(let attempt=0;attempt<12;attempt++){
+   const result=await place('10:00',key);
+   if(result.status===201){
+    if(orderId!==undefined)assert.equal(result.body.order.id,orderId,'the same request key resumes the same order');
+    return result;
+   }
+   assert.deepEqual([result.status,result.body.code],[503,'BOOKING_PENDING'],'booking request status');
+   assert.ok(Number.isSafeInteger(result.body.order_id),'pending booking id');
+   if(orderId===undefined){
+    orderId=result.body.order_id;
+    pass('Beat 1: booking pending; retrying the same reservation key');
+   }
+   assert.equal(result.body.order_id,orderId);
+   await delay(2000);
+  }
+  assert.fail('Beat 1: booking setup remained pending after bounded retries');
+ }
+ if(phase==='business'||phase==='beat1'){
+  const created=await (phase==='beat1'?placeBeat1():place('10:00'));assert.equal(created.status,201,'booking creation');state.completedId=created.body.order.id;const id=state.completedId;
   await until(async()=>((await api(alice,`/api/bookings/${id}`)).body.payment_setup==='ready'),'activation');
+  if(phase==='beat1')pass('Beat 1: Booking reserved the slot and Payments activated the intent');
   const event={gateway_event_id:'final-'+randomUUID(),gateway_ref:created.body.payment_intent.gateway_ref,type:'payment_intent.succeeded'};
   assert.equal((await api(jar(),'/api/payments/webhook',event)).status,401);
   state.traceId=randomUUID().replaceAll('-','');const headers={Authorization:'Bearer '+await gateway(),traceparent:'00-'+state.traceId+'-1234567890abcdef-01','X-Request-Id':'task5-webhook'};
   assert.equal((await api(jar(),'/api/payments/webhook',event,headers)).status,200);
   assert.equal((await api(jar(),'/api/payments/webhook',event,headers)).status,200);
   await until(async()=>((await api(alice,`/api/bookings/${id}`)).body.payment_status==='paid'),'automatic relay and paid consumer');
+  if(phase==='beat1')pass('Beat 1: mock gateway accepted; RabbitMQ delivered paid status to Booking');
   assert.equal((await api(bob,`/api/bookings/${id}`)).status,403);
   assert.equal((await api(pro,`/api/bookings/${id}/confirm`,{})).status,200);
   assert.equal((await api(pro,`/api/bookings/${id}/start`,{})).status,200);
@@ -106,6 +128,18 @@ if(phase==='prepare'){
   assert.equal((await api(pro,`/api/bookings/${id}/complete`,{otp:created.body.otp})).status,200);
   await until(async()=>{const reply=await api(alice,'/api/notifications');return reply.status===200&&reply.body.length>0;},'actual notification delivery');
   pass('real separate-process booking/activation + webhook replay + paid event + BOLA + OTP completion + notification');
+  if(phase==='beat1'){
+   const wallet=await api(pro,'/api/provider/wallet');
+   const history=await api(alice,'/api/customer/transactions');
+   assert.equal(wallet.status,200);
+   assert.ok(wallet.body.transactions.some(tx=>tx.order_id===id&&tx.kind==='payout_credit'));
+   assert.equal(history.status,200);
+   assert.ok(history.body.some(tx=>tx.order_id===id&&tx.kind==='charge'));
+   await until(async()=>{const reply=await api(alice,'/api/notifications');
+    return reply.status===200&&reply.body.some(note=>note.order_id===id&&note.type==='rating_request');
+   },'notification for the completed demo booking');
+   pass('Beat 1: OTP completion, provider wallet, customer charge and booking notification');
+  }else{
   const refund=await place('13:00');assert.equal(refund.status,201);state.refundId=refund.body.order.id;
   await until(async()=>((await api(alice,`/api/bookings/${state.refundId}`)).body.payment_setup==='ready'),'refund activation');
   const event2={gateway_event_id:'refund-'+randomUUID(),gateway_ref:refund.body.payment_intent.gateway_ref,type:'payment_intent.succeeded'};
@@ -115,6 +149,7 @@ if(phase==='prepare'){
   assert.equal((await api(alice,`/api/bookings/${state.refundId}/cancel`,{})).status,200);
   pass('authenticated paid cancellation/refund replay');
   const recovery=await place('16:00');assert.equal(recovery.status,201);state.recoveryId=recovery.body.order.id;
+  }
  }else if(phase==='load'){
   const {runLoad}=await import('file:///tmp/task6-load.mjs');
   const result=await runLoad({api,browse,base,alice,pro,state,fixture,gateway,jar,until});
