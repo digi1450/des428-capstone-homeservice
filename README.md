@@ -98,6 +98,27 @@ The final submission must include a root Compose command that starts the full mi
 
 Each member must understand their code and use evidence from actual runs in the dossier. Record AI assistance in the final dossier according to the assignment.
 
+### Beat 1 — Happy path
+
+From the repository root, run:
+
+```sh
+bash scripts/beat1-happy-path.sh
+```
+
+Requires Node.js 22+, Git, OpenSSL and Docker Compose with support for the
+`!reset` merge tag. Allow time for the first image build and Keycloak realm
+initialization. The script prepares synthetic identities and data in a new
+authenticated Compose project. HTTP checks run on the project's Docker network,
+so Beat 1 needs no host port bindings. It removes the demo project's containers
+and volumes at the end.
+
+Expected output: healthy authenticated services, a Booking reservation with an
+activated payment intent, a mock payment reflected as paid through RabbitMQ,
+OTP completion, a booking notification, and exactly one charge and one payout
+in the owning Payments ledger. The last line begins with `PASS Beat 1`.
+See [Area A dossier evidence](docs/a-dossier-section.md).
+
 E authenticated deployment: [local Compose/TLS/Keycloak/worker integration](docs/e-authenticated-compose-handoff.md). Base Compose has13 services; the explicit authenticated overlay has16. Activation remains opt-in; follow the runbook and recorded validation.
 
 Area E Task 3: [Pact coverage, tracing/reliability CI and act commands](docs/e-task3-ci-handoff.md), with [dated local results](docs/validation/e-task3-ci-2026-11-10.md).
