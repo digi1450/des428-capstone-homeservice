@@ -1,6 +1,6 @@
 # DES428 Capstone — Bangkok Homeservice
 
-University team capstone repository for migrating the supplied Homeservice monolith into two business services. See [public readiness checklist](docs/public-readiness.md) before changing repository visibility.
+University team capstone repository for migrating the supplied Homeservice monolith into two business services.
 
 ## Current status
 
@@ -11,16 +11,13 @@ User-authorized **local data cutover completed on 12 November 2026**, including
 backup/restore, signed checkpoint approval, migrated read comparisons and restart
 checks. See [actual local acceptance](docs/validation/a-local-cutover-2026-11-12.md).
 
-Start with [current A–E status and remaining work](docs/current-area-status.md),
-then the [dated implementation history](docs/project-status.md). Area D's merged
-implementation and current evidence boundaries are mapped in
-[docs/d-area-d-evidence-map.md](docs/d-area-d-evidence-map.md); confirm its retry
-budgets with A/C and close the initial create-intent outage case only if the course
-rubric requires that exact real-service scenario. Shared browser/offline/demo/
-dossier/defence deliverables remain. Further extraction after lecturer feedback
-needs a separate scope decision; this milestone does not claim whole-project completion.
+Use the [A–E evidence index](docs/current-area-status.md) to find implementation
+and validation records. The [Area D evidence map](docs/d-area-d-evidence-map.md)
+covers the create-intent outage, compensation retry budget and the scope of the
+race and recovery tests. For development decisions and dated results, see the
+[implementation history](docs/project-status.md).
 
-- [Area ownership and evidence](OWNERS.md); [Git workflow](CONTRIBUTING.md).
+- [Area ownership and evidence](OWNERS.md).
 - [Service setup](services/README.md); [E's six-task evidence](docs/e-task-checklist.md).
 - The original monolith remains in `bangkok-homeservice/`; its61-test baseline
   from4 November is [historical evidence](docs/baseline/2026-11-04/README.md).
@@ -81,22 +78,21 @@ infra/nginx/              prepared baseline/candidate gateway configs
 tests/integration/        service boundary and notification parity tests
 tests/gateway/            isolated real-nginx routing fixtures/tests
 tools/data-migration/     offline snapshot/import preparation and rehearsal tests
-docs/project-status.md    shared merged-work/dependency/remaining-work map
+docs/project-status.md    dated implementation and decision history
 docs/baseline/            historical original-system evidence
 docs/validation/          recorded validation for subsequent implementation slices
-.github/                  review contacts and pull request template
-AGENTS.md                 coding-agent entry points and repository guidance
+.github/                  GitHub Actions workflows and review contacts
 OWNERS.md                 owners A–E and contribution evidence
-CONTRIBUTING.md            branch, review and integration workflow
 ```
 
-See [service setup](services/README.md), the historical [caller inventory](docs/extraction-inventory.md) and [current remaining work](docs/current-area-status.md). Full-stack Compose, telemetry, Pact/CI and actual local cutover now have evidence; final submission is tracked separately.
+For component-level setup, see [service setup](services/README.md) and the
+historical [caller inventory](docs/extraction-inventory.md).
 
-## Capstone completion work
+## Capstone submission
 
-The final submission must include a root Compose command that starts the full migration stack, two extracted services with their own databases, Keycloak, messaging/outbox/saga, resilience tests, observability, Pact/act, the four required demo scripts, a dossier, ownership evidence and the recording. The shared status map distinguishes merged preparation from the integrated requirements that remain unfinished.
-
-Each member must understand their code and use evidence from actual runs in the dossier. Record AI assistance in the final dossier according to the assignment.
+The technical report is submitted as one Markdown file. It describes the final
+system and records AI assistance. The narrated demo is submitted as an unlisted
+YouTube link. The commands below reproduce the four demo beats from a clean clone.
 
 ### Capstone demo from a clean clone
 
