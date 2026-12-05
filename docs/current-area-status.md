@@ -1,20 +1,19 @@
 # Current area status — 5 December 2026
 
-Based on the dated validation records and the current ownership/evidence links. This is the current two-service
-milestone, not a claim that the whole course submission or production security is
-complete. Shared browser/offline/demo/dossier/defence work remains separate.
+This index describes the integrated two-service milestone and links to its
+validation records. Each record identifies the environment and scenarios tested.
 
 Documentation integration reviewed 17 November 2026: D's evidence map from
 closed PR #85 is carried forward with the E ownership row corrected. The
 November integration was documentation only. The December evidence and decisions are reflected below.
 
-| Area | Implemented and integrated | Remaining closure work |
+| Area | Implemented and integrated | Evidence and scope |
 | --- | --- | --- |
-| A — Extract and route | Notifications and Payments & Wallet own separate PostgreSQL databases; monolith callers, routing, auth composition, legacy import/bindings and signed operator checkpoint integrated. Actual authorized local cutover passed. | Area A closure evidence: [dossier section](a-dossier-section.md), [authenticated Beat 1 and desktop Chromium acceptance](validation/a-beat1-browser-2026-12-05.md). The final team dossier and clean-clone/offline rehearsal are shared deliverables. Any additional extraction is a separate scope decision. |
-| B — Secure | Keycloak, receiving JWT verifiers, explicit subject/role/domain-ID mapping, persistent OIDC sessions, selected signup and separate Booking/gateway authority integrated. Real issuer/ownership tests and local historical identity mapping passed. | Milestone security and inherited service-boundary BOLA evidence consolidated in the [Area B dossier](b-dossier-section.md). The dependency advisory review is recorded there. Production dependency remediation and final team defence remain. |
-| C — Keep data correct | Outbox, RabbitMQ consumers/dedupe, provisioning/activation, financial work/fences/recovery, legacy eligibility/schema006/bindings and checkpoint reconciliation merged. Shared saga/activation/finalization retry helper merged in #50. Joint D/C financial-race acceptance over real HTTP for new and legacy booking origins merged in #81; strengthened suite recorded 14 pass, 0 fail, 0 skip and 0 Payments consistency-checker violations. | Consolidate C implementation evidence and defence; continue any separately listed C items without reopening the completed #81 race suite. |
+| A — Extract and route | Notifications and Payments & Wallet own separate PostgreSQL databases; monolith callers, routing, auth composition, legacy import/bindings and signed operator checkpoint integrated. Actual authorized local cutover passed. | Area A closure evidence: [dossier section](a-dossier-section.md), [authenticated Beat 1 and desktop Chromium acceptance](validation/a-beat1-browser-2026-12-05.md). See the [clean-clone demo commands](../README.md#capstone-demo-from-a-clean-clone) for the four submission beats. |
+| B — Secure | Keycloak, receiving JWT verifiers, explicit subject/role/domain-ID mapping, persistent OIDC sessions, selected signup and separate Booking/gateway authority integrated. Real issuer/ownership tests and local historical identity mapping passed. | Milestone security and inherited service-boundary BOLA evidence consolidated in the [Area B dossier](b-dossier-section.md). The dossier records the scope of the dependency advisory review. |
+| C — Keep data correct | Outbox, RabbitMQ consumers/dedupe, provisioning/activation, financial work/fences/recovery, legacy eligibility/schema006/bindings and checkpoint reconciliation merged. Shared saga/activation/finalization retry helper merged in #50. Joint D/C financial-race acceptance over real HTTP for new and legacy booking origins merged in #81; strengthened suite recorded 14 pass, 0 fail, 0 skip and 0 Payments consistency-checker violations. | See the [Area C evidence index](c-evidence-index.md) and [dossier section](c-dossier-section.md). |
 | D — Survive failure | #47 and #50 cover the bid race, three HTTP fault fixtures and shared equal jitter. #61 and #81 cover selected real outage/restart and joint C/D financial races. #87 adds initial create-intent outage CI. A/D adopted 20 attempts for provisioning compensation and verified recovery beyond the previous five attempts. | Implementation and evidence complete for this milestone. Use [D evidence map](d-area-d-evidence-map.md) for the team dossier and defence. |
-| E — Observe and ship | All six tracking tasks have implementation and recorded evidence: logs/metrics/dashboard, distributed traces, Pact/CI/act, authenticated16-service readiness, selected recovery and measured8GB budget. PR63 resource work is merged. | Current browser acceptance, clean-clone/offline packaging, final demos and delivery evidence with the team. Task6 is not this separate submission bucket. |
+| E — Observe and ship | All six tracking tasks have implementation and recorded evidence: logs/metrics/dashboard, distributed traces, Pact/CI/act, authenticated16-service readiness, selected recovery and measured8GB budget. PR63 resource work is merged. | See the [six-task evidence index](e-task-checklist.md) for telemetry, CI and resource validation. |
 
 ## Evidence to use
 
@@ -34,14 +33,6 @@ November integration was documentation only. The December evidence and decisions
   selected real service outage, process-crash checkpoints and autonomous recovery.
 - [E's six-task evidence index](e-task-checklist.md), including measured resource
   evidence and selected process-crash/recovery tests. These do not prove every D race.
-
-## What is still shared
-
-All five owners must prepare their contribution/evidence, architecture dossier,
-AI-assistance disclosure, final demonstrations/recording and defence. Check the
-assignment and current artifacts before declaring any missing delivery completed.
-The lecturer's later feedback about further service extraction remains a separate
-team decision; this update does not authorize splitting another service.
 
 ## Deployment and historical documents
 

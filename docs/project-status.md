@@ -1,4 +1,7 @@
-# Shared project status and handoff
+# Implementation and decision history
+
+These dated entries record integration decisions and the status at the time. See
+the [A–E evidence index](current-area-status.md) for the integrated milestone.
 
 Read [current A–E status](current-area-status.md) for present closure work. Entries below are dated history; old pending/CI/activation statements are superseded only by newer scoped acceptance, not silently rewritten. PR78 is merged; its12 checks passed.
 
@@ -184,7 +187,7 @@ A step 2: [activation client and Booking adapter](payment-activation-client-hand
 
 ## Decisions already selected
 
-Extract Notifications and Payments & Wallet as Express services, each owning PostgreSQL in its own container/credentials. Booking/Bidding and remaining contexts stay in the Next.js/SQLite monolith initially. nginx is the gateway; Booking orchestrates the provisioning saga; notifications are asynchronous. [Migration handoff](migration-handoff.md) records the lead-selected decisions and proposed interfaces; [team plan](team-plan.md) and [OWNERS](../OWNERS.md) describe responsibilities. Draft interfaces still require integration review with B/C/D/E.
+Extract Notifications and Payments & Wallet as Express services, each owning PostgreSQL in its own container/credentials. Booking/Bidding and remaining contexts stay in the Next.js/SQLite monolith initially. nginx is the gateway; Booking orchestrates the provisioning saga; notifications are asynchronous. [Migration handoff](migration-handoff.md) records the lead-selected decisions and proposed interfaces; [OWNERS](../OWNERS.md) records responsibilities and contribution evidence. Draft interfaces still require integration review with B/C/D/E.
 
 ## Merged A work
 
@@ -200,7 +203,7 @@ All PRs below were verified merged. Their code/config/tooling is available on ma
 | [#10](https://github.com/digi1450/des428-capstone-homeservice/pull/10) | Prepared nginx baseline/candidate configs and real-nginx fixture routing/outage/recovery tests | [Gateway handoff](nginx-handoff.md), [evidence](validation/nginx-routing-2026-11-06.md) |
 | [#11](https://github.com/digi1450/des428-capstone-homeservice/pull/11) | Read-only SQLite snapshot export, per-owner dry-run/import with replay/identity safeguards and caller cutover matrix | [Data/caller handoff](data-cutover-handoff.md), [evidence](validation/data-migration-2026-11-06.md) |
 
-Shared setup/decisions and workflow were recorded earlier in PRs [#1](https://github.com/digi1450/des428-capstone-homeservice/pull/1), [#2](https://github.com/digi1450/des428-capstone-homeservice/pull/2), [#3](https://github.com/digi1450/des428-capstone-homeservice/pull/3) and [#4](https://github.com/digi1450/des428-capstone-homeservice/pull/4). Policy history: PR #3 replaced owner-only approval with one eligible peer approval. The lead subsequently selected zero mandatory approvals on 6 November: a PR is still required and any writer may merge their own or another member's PR when other applicable requirements pass. GitHub does not allow authors to approve themselves; removing mandatory approval enables this workflow. Owner bypass remains enabled, but agents still need explicit authorization to merge or bypass rules. Read [CONTRIBUTING](../CONTRIBUTING.md) for current workflow. The [original baseline](baseline/2026-11-04/README.md) is historical evidence.
+Shared setup/decisions and workflow were recorded earlier in PRs [#1](https://github.com/digi1450/des428-capstone-homeservice/pull/1), [#2](https://github.com/digi1450/des428-capstone-homeservice/pull/2), [#3](https://github.com/digi1450/des428-capstone-homeservice/pull/3) and [#4](https://github.com/digi1450/des428-capstone-homeservice/pull/4). Policy history: PR #3 replaced owner-only approval with one eligible peer approval. The lead subsequently selected zero mandatory approvals on 6 November: a PR is still required and any writer may merge their own or another member's PR when other applicable requirements pass. GitHub does not allow authors to approve themselves; removing mandatory approval enables this workflow. Owner bypass remains enabled, but agents still need explicit authorization to merge or bypass rules. The [original baseline](baseline/2026-11-04/README.md) is historical evidence.
 
 ## What is still active / not yet integrated
 
