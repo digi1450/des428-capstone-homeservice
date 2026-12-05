@@ -1,7 +1,7 @@
 // Disposable E Task4/A acceptance. No shared .env, realm, volumes or Docker settings.
 import assert from 'node:assert/strict';
 import {execFileSync,spawnSync,spawn} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,copyFileSync,existsSync,chmodSync} from 'node:fs';
 import {dirname,resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -12,8 +12,16 @@ import {startResourceMonitor} from '../resource-budget/monitor.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const resume=process.env.FINAL_STACK_DIRECTORY;
 const beat1=process.argv.includes('--beat1');
-if(beat1){
- assert.ok(!resume,'Beat 1 requires a fresh disposable project');
+const beat2=process.argv.includes('--beat2');
+const beat3=process.argv.includes('--beat3');
+const beat4=process.argv.includes('--beat4');
+const demoModes=[beat1,beat2,beat3,beat4].filter(Boolean);
+const demo=demoModes.length>0;
+const telemetry=beat4||process.env.FINAL_STACK_TELEMETRY==='true';
+if(demo){
+ assert.equal(demoModes.length,1,'Select one demo');
+ assert.ok(!resume&&!process.env.FINAL_STACK_PROJECT,'Demo requires a fresh disposable project');
+ assert.notEqual(process.env.FINAL_STACK_KEEP,'true','Demo must clean up its disposable stack');
  for(const flag of ['FINAL_STACK_TELEMETRY','FINAL_STACK_FAULTS','FINAL_STACK_RESOURCES'])
   assert.notEqual(process.env[flag],'true','Use the full runner for '+flag);
 }
@@ -27,13 +35,25 @@ else{
   assert.equal(execFileSync('docker',args,{encoding:'utf8'}).trim(),'','project must be new; never adopt existing data');
  const paths=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
  for(const path of paths){const dest=join(directory,path);mkdirSync(dirname(dest),{recursive:true});copyFileSync(join(root,path),dest);}
+ // Containers use their own non-root users. Normalize only public monitoring
+ // assets in the private snapshot, even if the checkout used a restrictive umask.
+ for(const path of [
+  'infra/prometheus/prometheus.yml',
+  'infra/grafana/provisioning/datasources/prometheus.yml',
+  'infra/grafana/provisioning/dashboards/dashboards.yml',
+  'infra/grafana/dashboards/homeservice-monitoring.json',
+ ]){
+  const asset=join(directory,path);
+  chmodSync(dirname(asset),0o755);
+  chmodSync(asset,0o644);
+ }
  writeFileSync(marker,JSON.stringify({project}),{mode:0o600,flag:'wx'});
  execFileSync(process.execPath,['scripts/prepare-authenticated-compose.mjs'],{cwd:directory,stdio:'inherit'});
 }
 const args=['compose','--env-file','.env.authenticated','-p',project,'-f','docker-compose.yml','-f','docker-compose.resources.yml','-f','docker-compose.authenticated.yml','-f','docker-compose.authenticated-resources.yml'];
-if(beat1){
- // All callers in Beat 1 are on the project network. Avoid collisions with a running demo.
- const overlay=join(directory,'compose.beat1.yml');
+if(demo){
+ // All demo callers are on the project network. Avoid host port collisions.
+ const overlay=join(directory,'compose.demo.yml');
  const published=['gateway','keycloak','tls','prometheus','grafana','jaeger','rabbitmq'];
  writeFileSync(overlay,'services:\n'+published.map(name=>'  '+name+':\n    ports: !reset []\n').join(''),{mode:0o600});
  args.push('-f',overlay);
@@ -96,7 +116,11 @@ try{
   js('edemand',`import {execFileSync} from 'node:child_process';execFileSync(process.execPath,['scripts/provision-keycloak-identity.js','https://id.homeservice.test:18443/realms/homeservice',${JSON.stringify(sub)},${JSON.stringify(role)},${JSON.stringify(String(id))}],{stdio:'pipe'});console.log('provisioned');`);
  }
  pass('deployed owner CLI provisions explicit existing identities without email linking');
- console.log(drive('auth'));console.log(drive(beat1?'beat1':'business'));
+ console.log(drive('auth'));
+ if(beat3){
+  pass('Beat 3: live Keycloak gateway token refused with HTTP 401 by the Booking-only Payments route');
+ }else{
+ console.log(drive(beat1?'beat1':'business'));
  if(beat1){
   const {completedId}=JSON.parse(js('notifications',"import {readFileSync} from 'node:fs';console.log(JSON.stringify({completedId:JSON.parse(readFileSync('/tmp/final-stack-acceptance.json','utf8')).completedId}));"));
   assert.ok(Number.isSafeInteger(completedId));
@@ -106,7 +130,7 @@ try{
   pass('Beat 1: owning Payments ledger records exactly one charge and one payout');
   console.log(JSON.stringify({beat:1,status:'passed',orderId:completedId}));
  }else{
- if(process.env.FINAL_STACK_TELEMETRY==='true'){
+ if(telemetry){
   docker(['cp',join(directory,'infra/grafana/dashboards/homeservice-monitoring.json'),'notifications:/tmp/task5-dashboard.json']);
   const verifier=readFileSync(join(root,'tests/final-stack/telemetry.mjs'),'utf8');
   const result=js('notifications','const fixture='+JSON.stringify({grafanaSecret:env.GRAFANA_ADMIN_PASSWORD})+';\n'+verifier);console.log(result);
@@ -175,6 +199,12 @@ try{
  }
  const counts=JSON.parse(js('payments-wallet',`import {createDatabase} from './src/database.js';const db=createDatabase(process.env.DATABASE_URL);console.log(JSON.stringify((await db.query('SELECT order_id,kind,count(*)::int n FROM transactions WHERE order_id=ANY($1::int[]) GROUP BY order_id,kind ORDER BY order_id,kind',[[${data.completedId},${data.refundId}]])).rows));await db.close();`));
  assert.deepEqual(counts,[{order_id:data.completedId,kind:'charge',n:1},{order_id:data.completedId,kind:'payout_credit',n:1},{order_id:data.refundId,kind:'charge',n:1},{order_id:data.refundId,kind:'refund',n:1}]);pass('owning PostgreSQL proves one charge/payout/refund despite HTTP replay');
+ if(beat2){
+  const commands=JSON.parse(js('payments-wallet',`import {createDatabase} from './src/database.js';const db=createDatabase(process.env.DATABASE_URL);console.log(JSON.stringify((await db.query("SELECT state FROM financial_commands WHERE kind='cancellation' AND order_id=$1",[ ${data.recoveryId} ])).rows));await db.close();`));
+  assert.deepEqual(commands,[{state:'ready'}]);
+  pass('Beat 2: owning Payments database records one ready cancellation command for the recovered booking');
+ }
+ if(!beat2){
  const workers=['notifications-event-consumer','payments-wallet-consumer','payments-outbox-relay'];await ready(workers);
  await resource?.checkpoint();
  try{docker(['stop','rabbitmq']);await ready(workers,503);pass('actual broker outage makes all three independent workers unready');}finally{docker(['start','rabbitmq']);}
@@ -187,7 +217,9 @@ try{
  const rows=docker(['ps','--format','json']).trim().split('\n').filter(Boolean).map(x=>JSON.parse(x));assert.equal(rows.length,16);for(const row of rows){assert.equal(row.State,'running',row.Service);if(row.Health)assert.equal(row.Health,'healthy',row.Service);}
  pass('all 16 actual services running; every configured readiness probe healthy in authenticated mode');
  if(resource){resource.phase('complete');const report=await resource.stop();resource=null;copyTask6Evidence();assert.deepEqual(report.issues,[],'Task6 memory acceptance issues');pass('Task6 all16 raw cgroup memory peaks + observer/host reserve fit8GB; no swap/OOM/automatic restarts');console.log(JSON.stringify({task6Memory:{samples:report.sampleCount,sampledAggregatePeakBytes:report.sampledAggregatePeakBytes,sumServiceKernelPeaksBytes:report.sumServiceKernelPeaksBytes,conservativeTotalWithAllowancesBytes:report.conservativeTotalWithAllowancesBytes,budgetBytes:report.budgetBytes}}));}
- console.log(JSON.stringify({status:'passed',project,services:16,limitsGiB:6.25,scope:process.env.FINAL_STACK_TELEMETRY==='true'?'E Task4 deployment plus Task5 selected full-flow telemetry':'E Task4 actual authenticated fresh deployment',remaining:['historical account/data eligibility and cutover','broader fault/load and 8GB peak acceptance',...(process.env.FINAL_STACK_TELEMETRY==='true'?[]:['full-flow telemetry acceptance']),'graphical browser and offline clean-clone acceptance']}));
+ console.log(JSON.stringify({status:'passed',project,services:16,limitsGiB:6.25,scope:telemetry?'E Task4 deployment plus Task5 selected full-flow telemetry':'E Task4 actual authenticated fresh deployment',remaining:['historical account/data eligibility and cutover','broader fault/load and 8GB peak acceptance',...(telemetry?[]:['full-flow telemetry acceptance']),'graphical browser and offline clean-clone acceptance']}));
+ }
+ }
  }
 }finally{
  // Ownership marker checked before all destructive cleanup; shared projects never selected.

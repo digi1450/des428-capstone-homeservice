@@ -98,26 +98,47 @@ The final submission must include a root Compose command that starts the full mi
 
 Each member must understand their code and use evidence from actual runs in the dossier. Record AI assistance in the final dossier according to the assignment.
 
-### Beat 1 — Happy path
+### Capstone demo from a clean clone
 
-From the repository root, run:
+Use Bash, Node.js 22+, Git, OpenSSL and Docker Compose v2 with support for
+`!reset`. Allow time and internet access for the first image build. From a fresh
+clone of the submission commit, start with:
 
 ```sh
 bash scripts/beat1-happy-path.sh
 ```
 
-Requires Node.js 22+, Git, OpenSSL and Docker Compose with support for the
-`!reset` merge tag. Allow time for the first image build and Keycloak realm
-initialization. The script prepares synthetic identities and data in a new
-authenticated Compose project. HTTP checks run on the project's Docker network,
-so Beat 1 needs no host port bindings. It removes the demo project's containers
-and volumes at the end.
+This one command builds and starts all 16 authenticated demo containers, waits
+for healthy services, prints readiness results, then runs Beat 1. Run Beats 2–4
+serially after it. Each command creates a fresh isolated Compose project and
+test volumes, uses the project's network without publishing host ports, and
+cleans up that project's containers and volumes on exit.
 
-Expected output: healthy authenticated services, a Booking reservation with an
-activated payment intent, a mock payment reflected as paid through RabbitMQ,
-OTP completion, a booking notification, and exactly one charge and one payout
-in the owning Payments ledger. The last line begins with `PASS Beat 1`.
-See [Area A dossier evidence](docs/a-dossier-section.md).
+**Reset:** rerun the same command to get fresh state. Never reset the persistent
+cutover deployment to prepare a demo.
+**Demo logins:** the authenticated driver provisions and signs in as
+`acceptance-alice`, `acceptance-bob` and `acceptance-provider` automatically.
+Their passwords are generated per run and kept private. The seeded logins
+under “Run the original system” apply to the baseline web UI.
+
+| Command | Expected output |
+| --- | --- |
+| `bash scripts/beat1-happy-path.sh` | `PASS Beat 1`. Booking reaches paid, OTP completion and notification delivery. Payments records one charge and one payout. |
+| `bash scripts/beat2-failure-recovery.sh` | `PASS Beat 2`. Cancellation stays pending while Payments is down and through Next.js restart. Recovery records one ready cancellation command and releases the holds. |
+| `bash scripts/beat3-auth-rejection.sh` | `PASS Beat 3`. A real Keycloak gateway token gets HTTP 401 at the Booking-only route. The authorized Booking request reaches lookup and gets 404 for an unknown operation. |
+| `bash scripts/beat4-find-the-trace.sh` | `PASS Beat 4`. The Jaeger API verifies three cross-service trace graphs and prints their trace IDs, spans and services. |
+
+For the recording, show the health output and the result of each Beat in order.
+In Beat 4, use the `webhook-paid-booking` result to follow the same request
+through Payments and Booking. The script checks the graph while Jaeger is
+running and then cleans up the stack. The console's verified trace summary is
+available for the recording after cleanup.
+
+See [Beat 1 browser evidence](docs/validation/a-beat1-browser-2026-12-05.md),
+[Area D evidence](docs/d-area-d-evidence-map.md) and the
+[full-stack runner notes](tests/final-stack/README.md) for evidence and troubleshooting.
+The first-build clean-clone rehearsal and the preloaded-image offline rehearsal
+are separate checks.
 
 E authenticated deployment: [local Compose/TLS/Keycloak/worker integration](docs/e-authenticated-compose-handoff.md). Base Compose has13 services; the explicit authenticated overlay has16. Activation remains opt-in; follow the runbook and recorded validation.
 

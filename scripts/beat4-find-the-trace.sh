@@ -35,10 +35,10 @@ trap 'rm -f "$log"' EXIT
 echo "Beat 4: starting a NEW disposable authenticated 16-service Compose project."
 echo "The runner checks real HTTP/event flows in Jaeger before its restart and"
 echo "cleans up only its own test containers/volumes; existing deployments are untouched."
-echo "Requires Node 22+, Docker Compose v2, OpenSSL, and free acceptance ports."
+echo "Requires Node 22+, OpenSSL and Docker Compose v2 with !reset support. No host ports are published."
 echo
 
-if FINAL_STACK_TELEMETRY=true FINAL_STACK_KEEP=false node tests/final-stack/run.mjs | tee "$log"; then
+if node tests/final-stack/run.mjs --beat4 | tee "$log"; then
   :
 else
   echo "FAIL Beat 4: full-stack/Jaeger acceptance did not pass." >&2

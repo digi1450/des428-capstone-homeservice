@@ -5,6 +5,8 @@ Compose v2, Node22+, OpenSSL and enough Docker memory for the actual16 services
 (configured limits sum6.250GiB), plus image-build headroom. Stop unrelated stacks
 yourself first; this script never stops them or changes Docker memory settings.
 Fixed test ports must be free (including18443/18444); collisions fail startup.
+The four [capstone demo wrappers](../../README.md#capstone-demo-from-a-clean-clone)
+run on disposable Compose networks without publishing those ports.
 
 The runner snapshots source into a new temporary checkout, generates local test
 credentials/TLS, validates disabled defaults and activates auth only in the copy.
