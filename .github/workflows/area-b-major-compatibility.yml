@@ -35,7 +35,7 @@ jobs:
             next) packages=(next@16.5.0 react@19 react-dom@19);;
             zod) packages=(zod@4.6.7);;
             uuid) packages=(uuid@14.0.3);;
-            telemetry) packages=(@opentelemetry/sdk-node@0.302.0 @opentelemetry/exporter-trace-otlp-http@0.302.0);;
+            telemetry) packages=(@opentelemetry/api@1.10.0 @opentelemetry/sdk-node@0.302.0 @opentelemetry/exporter-trace-otlp-http@0.302.0);;
             *) exit 2;;
           esac
           npm install --save-exact --package-lock-only --ignore-scripts --no-audit "${packages[@]}"
@@ -49,11 +49,12 @@ jobs:
           node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1])); if(a.error || !a.metadata?.vulnerabilities) process.exit(1); console.log(a.metadata.vulnerabilities)' "$RUNNER_TEMP/b-major/audit.json"
           test "$status" -le 1
       - name: Install candidate
+        id: install
         run: npm ci
       - name: Serial monolith tests
         run: node --test --test-concurrency=1
       - name: Production build
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
       - name: Upload candidate review evidence
         if: always()
